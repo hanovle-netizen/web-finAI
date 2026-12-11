@@ -16,7 +16,7 @@ export const iconButton = (name: string, label: string, onclick: ((e: Event) => 
   h('button', { class: 'icon-btn', title: label, 'aria-label': label, onclick, disabled: !onclick, ...props }, icon(name));
 
 export function appBar(title: Child, ...actions: Child[]): HTMLElement {
-  return h('header', { class: 'app-bar' }, h('div', { class: 'app-bar-title' }, title), actions);
+  return h('header', { class: 'app-bar' }, h('div', { class: 'app-bar-title' }, h('span', null, title)), actions);
 }
 
 /** Прокручиваемое тело экрана; шапка слегка окрашивается, когда под неё уехало содержимое. */
