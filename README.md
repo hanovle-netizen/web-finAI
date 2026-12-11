@@ -1,10 +1,14 @@
-# СчитAI — веб-клиент
+# СчитAI
+
+В корне репозитория веб-клиент, в [backend/](backend/) сервер, в [docs/error-codes.md](docs/error-codes.md) коды ошибок.
+
+## Веб-клиент
 
 Веб-версия приложения учёта личных финансов с ИИ-ассистентом. Написана на TypeScript (`strict`)
 без фреймворков и библиотек интерфейса: DOM, маршрутизация, состояние, календарь и графики — свои.
 Vite используется только для сборки. Интерфейс повторяет мобильное приложение на Flutter.
 
-Бэкенд (FastAPI) живёт отдельно, связь по REST API.
+Сервер на FastAPI лежит в `backend/`, связь по REST API.
 
 ## Запуск
 
@@ -23,3 +27,16 @@ npm run build        # проверка типов и сборка в dist/
 | `src/state.ts` | состояние приложения |
 | `src/screens/` | экраны |
 | `src/ui/` | шторки, диалоги, переключатели, графики, значки |
+
+## Сервер
+
+FastAPI, SQLModel, SQLite. Ошибки приходят в формате `{"code", "detail"}`, список кодов в `docs/error-codes.md`.
+
+```
+cd backend
+python3 -m venv venv && . venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # вписать SECRET_KEY и ключ ИИ
+uvicorn app.main:app --port 8000
+python3 -m unittest discover -s tests
+```
