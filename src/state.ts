@@ -1,10 +1,10 @@
 // Состояние приложения — перенос mobile/lib/state/app_state.dart.
-import { ApiCancelled, ApiError, api, getToken, setToken, type NoteInput, type TransactionInput } from './api';
+import { ApiCancelled, ApiError, api, getToken, setToken, type NoteInput, type RecurringTaskInput, type TransactionInput } from './api';
 import { fromIso, periodOf, toIso, daysInMonth } from './format';
 import { render } from './render';
 import type {
   BankOperation, Budget, BudgetHoles, Category, ChatAction, ChatMessage, Ledger, Note, Project,
-  RecurringPlan, RecurringTask, SpendingComparison, Summary, TimeseriesPoint, Transaction,
+  RecurringPlan, RecurringTask, SpendingComparison, Summary, TimeseriesPoint, Transaction, TxType,
 } from './types';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -67,7 +67,7 @@ export function setThemeMode(mode: ThemeMode): void {
 }
 
 /** Любое изменение идёт через эту обёртку: ошибка всегда становится видимой. */
-async function mutate(action: () => Promise<unknown>, surface = true): Promise<boolean> {
+export async function mutate(action: () => Promise<unknown>, surface = true): Promise<boolean> {
   try {
     await action();
     state.lastFailure = null;
@@ -473,3 +473,116 @@ export async function undoAction(message: ChatMessage, index: number): Promise<v
   // Отметка на сервере не даёт отменить одно и то же дважды.
   await mutate(() => api.decideAction(message.id as number, index, false), false);
 }
+
+// ——— справочники, банк, память ———
+
+export const createCategory = (data: { name: string; type: TxType; icon: string; color: string }) =>
+  mutate(async () => {
+    await api.createCategory(data);
+    await loadCategories();
+  });
+
+export const updateCategory = (id: number, data: { name: string; icon: string; color: string }) =>
+  mutate(async () => {
+    await api.updateCategory(id, data);
+    await Promise.all([loadCategories(), loadStats()]);
+  });
+
+export const deleteCategory = (id: number, moveTo?: number) =>
+  mutate(async () => {
+    await api.deleteCategory(id, moveTo);
+    await loadCategories();
+    await refresh();
+  });
+
+export const updateProject = (id: number, name: string) =>
+  mutate(async () => {
+    await api.updateProject(id, name);
+    await loadProjects();
+  });
+
+export const deleteProject = (id: number) =>
+  mutate(async () => {
+    await api.deleteProject(id);
+    await Promise.all([loadProjects(), loadStats()]);
+  });
+
+export const renameLedger = (id: number, name: string) =>
+  mutate(async () => {
+    await api.updateLedger(id, name);
+    await loadLedgers();
+  });
+
+export const deleteLedger = (id: number, force: boolean) =>
+  mutate(async () => {
+    await api.deleteLedger(id, force);
+    const wasCurrent = id === state.currentLedgerId;
+    await loadLedgers();
+    if (wasCurrent) {
+      clearLedgerData();
+      await reloadLedgerData();
+    }
+  });
+
+export const addRecurringTask = (data: RecurringTaskInput) =>
+  mutate(async () => {
+    await api.createRecurringTask({ ...data, ledger_id: ledgerId() } as RecurringTaskInput);
+    await loadRecurringTasks();
+  });
+
+export const updateRecurringTask = (id: number, data: RecurringTaskInput) =>
+  mutate(async () => {
+    await api.updateRecurringTask(id, data);
+    await loadRecurringTasks();
+  });
+
+export const deleteRecurringTask = (id: number) =>
+  mutate(async () => {
+    await api.deleteRecurringTask(id);
+    await loadRecurringTasks();
+  });
+
+export const bank = { syncing: false };
+
+export const loadBankPending = () => mutate(() => forLedger(api.bankPending, (v) => (state.bankPending = v)));
+
+export async function syncBank(): Promise<boolean> {
+  bank.syncing = true;
+  render();
+  const ok = await mutate(() => forLedger(api.bankSync, (v) => (state.bankPending = v.pending)));
+  bank.syncing = false;
+  render();
+  return ok;
+}
+
+export const confirmBankOperation = (id: number, category_id: number) =>
+  mutate(async () => {
+    await api.confirmBankOperation(id, { category_id });
+    state.bankPending = state.bankPending.filter((o) => o.id !== id);
+    await refresh();
+  });
+
+export const skipBankOperation = (id: number) =>
+  mutate(async () => {
+    await api.skipBankOperation(id);
+    state.bankPending = state.bankPending.filter((o) => o.id !== id);
+  });
+
+export const updateMemory = (summary: string) =>
+  mutate(async () => {
+    await api.updateMemory(ledgerId(), summary);
+    await loadMemory();
+  });
+
+export const clearMemory = () =>
+  mutate(async () => {
+    await api.clearMemory(ledgerId());
+    state.ledgerMemory = '';
+  });
+
+export const clearChatHistory = () =>
+  mutate(async () => {
+    await api.clearChat(ledgerId());
+    state.chatMessages = [];
+    state.hasMoreChat = false;
+  });

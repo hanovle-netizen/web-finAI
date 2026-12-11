@@ -4,7 +4,7 @@ import { monthTitle, shiftPeriod } from '../format';
 import { render } from '../render';
 import { createLedger, currentLedger, setPeriod, state, switchLedger } from '../state';
 import { icon } from './icons';
-import { dialog, menu } from './overlay';
+import { dialog, menu, type Close } from './overlay';
 import { pickMonth } from './pickers';
 
 export const ledgerIcon = (kind: string): string => (kind === 'business' ? 'business_center_outlined' : 'home_outlined');
@@ -45,8 +45,8 @@ export function statCard(label: string, value: string, color: string, glyph: str
   );
 }
 
-export const addButton = (onclick: () => void): HTMLElement =>
-  h('button', { class: 'fab', 'aria-label': 'Добавить операцию', onclick }, icon('add'));
+export const addButton = (onclick: () => void, label = 'Добавить операцию'): HTMLElement =>
+  h('button', { class: 'fab', 'aria-label': label, onclick }, icon('add'));
 
 export interface PillOption<T> { value: T; label: string; color: string }
 
@@ -193,4 +193,52 @@ export function ledgerSwitcher(): Child {
     h('span', null, current.name),
     icon('expand_more_rounded', { size: 18 }),
   );
+}
+
+// ——— экраны поверх вкладок ———
+
+/** Сколько переходов было за сессию: по прямой ссылке «Назад» ведёт на вкладку, а не с сайта. */
+export const navigation = { moves: 0 };
+
+export function goBack(): void {
+  if (navigation.moves > 0) history.back();
+  else location.hash = '#/settings';
+}
+
+export const backBar = (title: Child, ...actions: Child[]): HTMLElement =>
+  h('header', { class: 'app-bar' },
+    iconButton('arrow_back', 'Назад', goBack),
+    h('div', { class: 'app-bar-title' }, h('span', null, title)),
+    actions);
+
+export function searchBox(value: string, hint: string, onInput: (v: string) => void): HTMLElement {
+  return h('div', { class: 'search' },
+    icon('search', { size: 20 }),
+    h('input', { value, placeholder: hint, 'aria-label': hint, oninput: (e: Event) => onInput((e.target as HTMLInputElement).value) }),
+    value ? iconButton('close', 'Очистить поиск', () => onInput('')) : null,
+  );
+}
+
+export const emptyState = (...children: Child[]): HTMLElement => h('div', { class: 'center empty muted' }, ...children);
+
+/** Диалог с одним полем; закрывается, только если сохранить удалось. */
+export function nameDialog(title: string, initial: string, ok: string, save: (name: string) => Promise<boolean>, hint?: string): void {
+  let name = initial;
+  dialog((close: Close) => {
+    const submit = async () => {
+      if (name.trim() && (await save(name.trim()))) close();
+    };
+    return [
+      h('h2', { class: 'dialog-title' }, title),
+      field({
+        label: 'Название', value: name, autofocus: true, title: hint,
+        onInput: (v) => (name = v),
+        onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') void submit(); },
+      }),
+      hint ? h('p', { class: 'footnote' }, hint) : null,
+      h('div', { class: 'dialog-actions' },
+        h('button', { class: 'btn text', onclick: close }, 'Отмена'),
+        h('button', { class: 'btn filled', onclick: () => void submit() }, ok)),
+    ];
+  });
 }

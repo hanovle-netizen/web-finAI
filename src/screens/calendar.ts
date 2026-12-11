@@ -29,7 +29,7 @@ function taskMatches(task: RecurringTask, day: Date): boolean {
 
 export const noteTitle = (n: Note): string => n.title || n.text;
 
-const checkbox = (checked: boolean, onChange: (v: boolean) => void) =>
+export const checkbox = (checked: boolean, onChange: (v: boolean) => void) =>
   h('input', {
     type: 'checkbox', class: 'checkbox', checked, 'aria-label': 'Выполнено',
     onclick: (e: Event) => e.stopPropagation(),

@@ -391,3 +391,49 @@ textarea:focus ~ .field-label, textarea:not(:placeholder-shown) ~ .field-label,
   *, *::before { animation-duration: 0.01ms !important; transition: none !important; }
   .spinner { animation: spin 2s linear infinite !important; }
 }
+
+/* ——— экраны поверх вкладок ——— */
+.subpage { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--bg); }
+.two-line { display: block; line-height: 1.2; font-size: 20px; }
+.two-line span, .two-line small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.two-line small { font-size: 12px; color: #9e9e9e; }
+.with-fab { padding-bottom: 88px; }
+.pad-x { padding: 12px 16px 0; display: flex; flex-direction: column; gap: 12px; }
+.pad-16 { padding: 16px; }
+.hint { padding: 12px 16px 4px; font-size: 12px; color: #9e9e9e; }
+.hint.flush { padding: 0; }
+.group-head { display: block; padding: 20px 16px 6px; }
+.empty { gap: 12px; padding: 48px 32px; }
+.search { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px 0 12px; border-radius: 12px; background: var(--surface-highest); }
+.search input { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; outline: none; }
+.search:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
+.search .icon-btn { margin: 0; }
+.pill.three .pill-thumb { width: calc((100% - 8px) / 3); }
+.chip-scroll { display: flex; flex: none; gap: 8px; padding: 8px 16px; overflow-x: auto; scrollbar-width: none; }
+.filter-chip { display: flex; flex: none; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 20px; background: var(--surface-highest); color: var(--on-surface-variant); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.day-head { display: flex; justify-content: space-between; padding: 16px 16px 4px; }
+.day-group .list-card { margin: 4px 16px; }
+.tile-main { text-align: left; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.icon-grid, .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatches { gap: 8px; }
+.icon-choice { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(128, 128, 128, 0.3); }
+.swatch { position: relative; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; }
+.swatch.on { box-shadow: 0 0 0 2px var(--on-surface); }
+.swatch.custom { border: 1.5px solid var(--on-surface-variant); color: var(--on-surface-variant); cursor: pointer; }
+.swatch.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.form-page { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.form-page .two > .btn { padding-inline: 12px; }
+.memory { width: 100%; padding: 12px 16px; border: 1px solid var(--outline); border-radius: 4px; background: none; color: inherit; font: inherit; resize: vertical; }
+.csv { max-height: 50vh; overflow: auto; padding: 12px; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 8px; font: 12px/1.5 monospace; white-space: pre-wrap; user-select: text; }
+.bank-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: var(--surface-highest); }
+.board { display: flex; min-height: 100%; gap: 12px; padding: 12px 12px 88px; overflow-x: auto; }
+.board-column { flex: none; width: 280px; padding: 8px; border: 1px solid var(--outline-variant); border-radius: 16px; }
+.board-column.over { border: 2px solid var(--seed); padding: 7px; background: color-mix(in srgb, var(--seed) 8%, transparent); }
+.board-column h4 { padding: 6px 4px; font-size: 14px; }
+.task-card { display: flex; gap: 10px; margin: 8px 0; padding: 12px; cursor: pointer; }
+.priority-bar { flex: none; width: 4px; height: 36px; border-radius: 2px; }
+.task-date { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; color: #9e9e9e; }
+.dialog-text { white-space: pre-line; }
+.on-card .search { background: var(--card); }
+.subtitle-center { text-align: center; font-size: 12px; color: #9e9e9e; padding-bottom: 8px; }

@@ -10,10 +10,15 @@ import './styles.css';
 import { h, morphChildren, type Child } from './dom';
 import { render, setRenderer } from './render';
 import { onBudgetsOpen } from './screens/budgets';
+import { categoriesScreen } from './screens/categories';
+import { enterHistory, historyScreen } from './screens/history';
+import { enterLedgers, ledgersScreen, projectsScreen } from './screens/lists';
+import { boardScreen, enterBoard, enterNotes, notesScreen, recurringScreen } from './screens/tasks';
+import { bankScreen, enterBank, enterExport, enterMemory, exportScreen, memoryScreen } from './screens/tools';
 import { connectionErrorScreen, loginScreen } from './screens/login';
 import { shell, TABS } from './screens/shell';
 import { init, state } from './state';
-import { spinner } from './ui/common';
+import { navigation, spinner } from './ui/common';
 import { closeAll, overlayView } from './ui/overlay';
 
 const app = document.getElementById('app') as HTMLElement;
@@ -26,6 +31,21 @@ let wasAuthenticated = false;
 let lastChatKey = '';
 const opened = new Set<string>();
 
+/** Экраны поверх вкладок: вкладки под ними сохраняют прокрутку. */
+const SUBPAGES: Record<string, { view: () => Child; enter?: (params: URLSearchParams) => void }> = {
+  history: { view: historyScreen, enter: enterHistory },
+  categories: { view: categoriesScreen },
+  ledgers: { view: ledgersScreen, enter: enterLedgers },
+  projects: { view: projectsScreen },
+  notes: { view: notesScreen, enter: enterNotes },
+  board: { view: boardScreen, enter: enterBoard },
+  recurring: { view: recurringScreen },
+  memory: { view: memoryScreen, enter: enterMemory },
+  export: { view: exportScreen, enter: enterExport },
+  bank: { view: bankScreen, enter: enterBank },
+};
+let entered = '';
+
 function view(): Child {
   if (!state.initialized) return h('div', { class: 'center fill', key: 'boot' }, spinner());
   if (!state.authenticated) return state.initError !== null ? connectionErrorScreen() : loginScreen();
@@ -36,7 +56,14 @@ function view(): Child {
     opened.add(path);
     if (path === 'budget') queueMicrotask(onBudgetsOpen);
   }
-  return shell(tab);
+  const name = route();
+  const sub = SUBPAGES[name];
+  const key = sub ? `${location.hash}|${state.currentLedgerId}` : '';
+  if (key !== entered) {
+    entered = key;
+    sub?.enter?.(new URLSearchParams(location.hash.split('?')[1] ?? ''));
+  }
+  return [shell(tab), sub ? h('section', { class: 'subpage', key: `sub-${name}` }, sub.view()) : null];
 }
 
 setRenderer(() => {
@@ -45,6 +72,7 @@ setRenderer(() => {
 
   if (wasAuthenticated && !state.authenticated) {
     opened.clear();
+    entered = '';
     tab = 0;
     history.replaceState(null, '', location.pathname);
     closeAll();
@@ -80,6 +108,7 @@ setRenderer(() => {
 dark.addEventListener('change', render);
 window.addEventListener('resize', render);
 window.addEventListener('hashchange', () => {
+  navigation.moves++;
   closeAll();
   render();
 });

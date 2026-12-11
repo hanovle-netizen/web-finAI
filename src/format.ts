@@ -21,6 +21,12 @@ export function shiftPeriod(period: string, delta: number): string {
 }
 
 const monthFormat = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' });
+const dayMonth = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' });
+const shortMonth = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
+export const dayTitle = (d: Date): string => dayMonth.format(d);
+export const dayTitleYear = (d: Date): string => `${dayMonth.format(d)} ${d.getFullYear()}`;
+export const rangeTitle = (from: Date, to: Date): string => `${shortMonth.format(from)} — ${shortMonth.format(to)} ${to.getFullYear()}`;
+
 export const monthTitle = (period: string): string => monthFormat.format(fromIso(`${period}-01`));
 
 export const daysInMonth = (d: Date): number => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
