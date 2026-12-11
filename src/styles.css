@@ -437,3 +437,13 @@ textarea:focus ~ .field-label, textarea:not(:placeholder-shown) ~ .field-label,
 .dialog-text { white-space: pre-line; }
 .on-card .search { background: var(--card); }
 .subtitle-center { text-align: center; font-size: 12px; color: #9e9e9e; padding-bottom: 8px; }
+.previous-delta { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 8px 0 14px; padding: 10px 14px; border-radius: 16px; text-align: center; }
+.previous-delta b { font-size: 22px; font-weight: 600; }
+.previous-delta span { font-size: 12px; color: var(--on-surface-variant); }
+.chart-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin: 4px 0 12px; font-size: 12px; color: var(--on-surface-variant); }
+.chart-legend span { display: flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 18px; height: 0; }
+.difference { margin-bottom: 12px; padding: 14px 0 10px; }
+.difference h3 { padding: 0 16px 8px; font-size: 14px; font-weight: 500; }
+.difference .chart { display: flex; justify-content: center; }
+.difference p { padding: 6px 16px 0; font-size: 11px; color: var(--on-surface-variant); }

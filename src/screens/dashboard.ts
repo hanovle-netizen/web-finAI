@@ -1,12 +1,12 @@
 // dashboard_screen.dart и spending_comparison.dart.
 import { api } from '../api';
 import { h, type Child } from '../dom';
-import { money, shiftPeriod } from '../format';
+import { daysInMonth, fromIso, money, shiftPeriod } from '../format';
 import { render } from '../render';
 import { createProject, refresh, reloadLedgerData, state } from '../state';
 import type { BudgetHole, CategoryStat, SpendingCategoryCompare, SpendingComparison } from '../types';
 import { badge, categoryGlyph } from '../ui/categories';
-import { balanceChart, comparisonChart, donut } from '../ui/charts';
+import { balanceChart, comparisonChart, differenceChart, donut } from '../ui/charts';
 import { addButton, appBar, field, ledgerSwitcher, page, periodSwitcher, sectionTitle, segmented, spinner, statCard } from '../ui/common';
 import { icon } from '../ui/icons';
 import { dialog } from '../ui/overlay';
@@ -64,6 +64,50 @@ function widerTotals(): Child {
   ];
 }
 
+// Прошлый месяц по дням, накопительно. Сервер отдаёт только среднее, поэтому считаем из операций.
+let previous: number[] = [];
+let previousFor: SpendingComparison | null = null;
+
+async function loadPrevious(data: SpendingComparison): Promise<void> {
+  const ledger_id = state.currentLedgerId;
+  if (ledger_id === null || previousFor === data) return;
+  previousFor = data;
+  previous = [];
+  const month = shiftPeriod(data.period, -1);
+  const days = daysInMonth(fromIso(`${month}-01`));
+  try {
+    const list = await api.transactions({ ledger_id, type: 'expense', date_from: `${month}-01`, date_to: `${month}-${days}` });
+    if (previousFor !== data || !list.length) return;
+    const daily = new Array<number>(days).fill(0);
+    for (const t of list) {
+      const i = Number(t.date.slice(8, 10)) - 1;
+      daily[i] = (daily[i] ?? 0) + t.amount;
+    }
+    let sum = 0;
+    const total = daily.map((v) => (sum += v));
+    // В коротком месяце линия продолжается ровно до конца оси.
+    while (total.length < data.days_in_month) total.push(sum);
+    previous = total.slice(0, data.days_in_month);
+    render();
+  } catch {
+    // Без прошлого месяца график остаётся со средним.
+  }
+}
+
+function previousDelta(data: SpendingComparison): Child {
+  const before = previous[data.day - 1];
+  if (before === undefined) return null;
+  const diff = data.spent_to_date - before;
+  const tone = diff <= 0 ? 'var(--income)' : 'var(--expense)';
+  const percent = before > 0 ? ` (${diff > 0 ? '+' : '−'}${Math.round((Math.abs(diff) / before) * 100)}%)` : '';
+  return h('div', { class: 'previous-delta', style: `color:${tone};background:color-mix(in srgb, ${tone} 16%, transparent)` },
+    h('b', null, `${diff > 0 ? '↑' : '↓'} ${money(Math.abs(diff))}${percent}`),
+    h('span', null, `${diff > 0 ? 'больше' : 'меньше'}, чем в прошлом месяце к ${data.day} числу: там ${money(before)}`));
+}
+
+const legendItem = (color: string, label: string, dashed = false) =>
+  h('span', null, h('i', { style: `border-top:3px ${dashed ? 'dashed' : 'solid'} ${color}` }), label);
+
 function holesSection(holes: BudgetHole[]): Child {
   const open = holesOpen ?? holes.length <= 2;
   return h('div', { class: 'holes' },
@@ -97,12 +141,24 @@ function compareGroup(title: string, items: SpendingCategoryCompare[], good: boo
 const monthsWord = (n: number) => (n === 1 ? 'предыдущий месяц' : n < 5 ? 'предыдущих месяца' : 'предыдущих месяцев');
 
 function comparisonCard(data: SpendingComparison): Child {
+  queueMicrotask(() => void loadPrevious(data));
   const below = data.diff <= 0;
   const accent = below ? 'var(--income)' : 'var(--expense)';
   return h('section', { class: 'comparison' },
     h('div', { class: 'title-medium center' }, below ? 'Траты ниже среднего' : 'Траты выше среднего'),
     h('div', { class: 'headline-large center' }, `на ${money(Math.abs(data.diff))}`),
-    comparisonChart(data.current_cumulative, data.average_cumulative, data.day, data.days_in_month, accent),
+    previousDelta(data),
+    comparisonChart(data.current_cumulative, data.average_cumulative, previous, data.day, data.days_in_month, accent),
+    h('div', { class: 'chart-legend' },
+      legendItem(accent, 'этот месяц'),
+      previous.length ? legendItem('var(--primary)', 'прошлый') : null,
+      legendItem('var(--muted-line)', 'среднее', true)),
+    previous.length
+      ? h('div', { class: 'tonal difference' },
+          h('h3', null, 'Разница с прошлым месяцем по дням'),
+          differenceChart(data.current_cumulative.map((v, i) => v - (previous[i] ?? 0))),
+          h('p', null, 'Накопленным итогом: красное — потрачено больше, зелёное — меньше.'))
+      : null,
     h('div', { class: 'two' },
       h('div', { class: 'tonal tile' }, h('b', { style: `color:${accent}` }, money(data.spent_to_date)), h('span', null, `Траты\nк ${data.day} числа`)),
       h('div', { class: 'tonal tile' }, h('b', null, money(data.average_to_date)), h('span', null, 'Средние траты\nк этому дню'))),

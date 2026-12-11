@@ -19,7 +19,9 @@ interface LineOptions {
   axis: { index: number; label: string; strong?: boolean }[];
   grid?: number;
   zero?: boolean;
-  tooltip: (index: number) => [string, string];
+  tooltip: (index: number) => string[];
+  /** Закрашенный просвет между двумя линиями, пока есть обе. */
+  between?: { a: number[]; b: number[]; color: string };
 }
 
 function lineChart(o: LineOptions): HTMLElement {
@@ -34,6 +36,13 @@ function lineChart(o: LineOptions): HTMLElement {
     for (let i = 0; i <= o.grid; i++) {
       const gy = (plot * i) / o.grid;
       children.push(svg('line', { x1: 0, x2: w, y1: gy, y2: gy, class: 'grid-line' }));
+    }
+  }
+  if (o.between) {
+    const n = Math.min(o.between.a.length, o.between.b.length);
+    if (n > 1) {
+      const back = o.between.b.slice(0, n).map((v, i) => `L${x(i).toFixed(1)} ${y(v).toFixed(1)}`).reverse().join('');
+      children.push(svg('path', { d: `${path(o.between.a.slice(0, n))}${back}Z`, fill: o.between.color, 'fill-opacity': 0.22 }));
     }
   }
   if (o.zero) children.push(svg('line', { x1: 0, x2: w, y1: y(0), y2: y(0), class: 'zero-line' }));
@@ -90,7 +99,7 @@ function lineChart(o: LineOptions): HTMLElement {
           svg('stop', { offset: '1', 'stop-color': 'var(--primary)', 'stop-opacity': 0 }))),
       children),
     tip && at !== null
-      ? h('div', { class: 'tooltip', style: `left:${Math.min(w - 50, Math.max(50, x(at)))}px` }, h('div', null, tip[0]), h('div', null, tip[1]))
+      ? h('div', { class: 'tooltip', style: `left:${Math.min(w - 70, Math.max(70, x(at)))}px` }, tip.map((line) => h('div', null, line)))
       : null,
   );
 }
@@ -117,17 +126,48 @@ export function balanceChart(points: { date: string; balance: number }[]): HTMLE
   });
 }
 
-export function comparisonChart(current: number[], average: number[], day: number, days: number, accent: string): HTMLElement {
-  const top = Math.max(0, ...current, ...average);
+export function comparisonChart(current: number[], average: number[], previous: number[], day: number, days: number, accent: string): HTMLElement {
+  const top = Math.max(0, ...current, ...average, ...previous);
   return lineChart({
-    id: 'compare', height: 180, count: days, min: 0, max: top > 0 ? top * 1.1 : 1,
+    id: 'compare', height: 200, count: days, min: 0, max: top > 0 ? top * 1.1 : 1,
+    between: { a: current, b: previous, color: accent },
     lines: [
       { values: average, color: 'var(--muted-line)', width: 2, dash: '6 5' },
+      { values: previous, color: 'var(--primary)', width: 2.5 },
       { values: current, color: accent, width: 3, marker: 'ring' },
     ],
     axis: [...new Set([1, day, days])].map((d) => ({ index: d - 1, label: String(d), strong: d === day })),
-    tooltip: (i) => [`${i + 1} числа`, money(current[i] ?? average[i] ?? 0)],
+    tooltip: (i) => [
+      `${i + 1} числа`,
+      ...(current[i] === undefined ? [] : [`этот месяц: ${money(current[i])}`]),
+      ...(previous[i] === undefined ? [] : [`прошлый: ${money(previous[i])}`]),
+      `среднее: ${money(average[i] ?? 0)}`,
+    ],
   });
+}
+
+/** Разница с прошлым месяцем по дням: свой масштаб, поэтому видна даже небольшая. */
+export function differenceChart(values: number[]): HTMLElement {
+  const w = chartWidth();
+  const up = Math.max(0, ...values);
+  const down = Math.max(0, ...values.map((v) => -v));
+  const k = 76 / (up + down || 1);
+  const zero = 6 + up * k;
+  const step = w / values.length;
+  return h('div', { class: 'chart' },
+    svg('svg', { width: w, height: 104, viewBox: `0 0 ${w} 104`, role: 'img', 'aria-label': 'Разница с прошлым месяцем по дням' },
+      values.map((v, i) => {
+        const bar = svg('rect', {
+          x: i * step + 2, width: Math.max(2, Math.min(28, step - 4)), rx: 3,
+          y: v >= 0 ? zero - v * k : zero, height: Math.max(2, Math.abs(v) * k),
+          fill: v > 0 ? 'var(--expense)' : 'var(--income)',
+        }, svg('title', null, `${i + 1} числа: ${v > 0 ? '+' : v < 0 ? '−' : ''}${money(Math.abs(v))}`));
+        return bar;
+      }),
+      svg('line', { x1: 0, x2: w, y1: zero, y2: zero, class: 'zero-line' }),
+      values.map((_, i) => (i === 0 || i === values.length - 1
+        ? svg('text', { x: i * step + Math.min(28, step - 4) / 2 + 2, y: 100, class: 'axis', 'text-anchor': 'middle' }, String(i + 1))
+        : false))));
 }
 
 /** Кольцо: внутренний радиус 42, толщина 34, зазор 2. */
