@@ -102,7 +102,7 @@ hr { border: 0; border-top: 1px solid var(--outline-variant); margin: 11px 0; }
 .app-bar-title { container-type: inline-size; }
 .app-bar-title > span { display: block; }
 /* Если рядом с кнопками не осталось места, заголовок скрывается целиком, а не обрезается. */
-@container (max-width: 60px) { .app-bar-title > span { visibility: hidden; } }
+@container (max-width: 80px) { .app-bar-title > span { visibility: hidden; } }
 .app-bar > .icon-btn { margin: 0; }
 .app-bar > .ledger-switcher { margin-right: 4px; }
 
