@@ -5,16 +5,30 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.20.8",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "@vitest/coverage-v8": "^4.1.0",
+    "@vue/test-utils": "^2.4.6",
+    "jsdom": "^27.0.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^4.1.0",
+    "vue-tsc": "^3.4.1"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.1",
-    "material-icons": "^1.13.14"
+    "material-icons": "^1.13.14",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5"
   }
 }
