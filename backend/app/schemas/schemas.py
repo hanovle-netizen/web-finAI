@@ -3,7 +3,7 @@ from datetime import datetime
 from datetime import time as time_
 from typing import Annotated, ClassVar, Literal, Optional
 
-from pydantic import AfterValidator, BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 TxType = Literal["income", "expense"]
 TaskStatus = Literal["todo", "in_progress", "done"]
@@ -406,6 +406,9 @@ class ChatHistoryItem(BaseModel):
 
 # --- bank sync ---
 class BankOperationRead(BaseModel):
+    # Список в ответе синхронизации собирается прямо из записей базы.
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     ledger_id: int
     date: date_

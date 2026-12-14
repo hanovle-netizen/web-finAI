@@ -22,6 +22,10 @@ os.environ.update(
     AI_PRICE_CACHED_RUB="20",
     AI_PRICE_OUTPUT_RUB="155",
     AI_DAILY_LIMIT_RUB="15",
+    TINKOFF_API_TOKEN="",
+    TINKOFF_ACCOUNT_NUMBER="",
+    DEMO_MODE="false",
+    CORS_ORIGINS="*",
 )
 
 from fastapi.testclient import TestClient  # noqa: E402
